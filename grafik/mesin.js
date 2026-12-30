@@ -61,13 +61,16 @@
   }
   /* Penempatan label: coba posisi berurutan, pilih yang paling sedikit menimpa garis, batang, dan label lain. */
   function tempatkan(lab, garis, kotak, batas) {
-    const jadi = [];
-    lab.sort((a, b) => a.prio - b.prio).forEach(L => {
+    const jadi = [], titik = lab.filter(q => q.titik).map(q => [q.x, q.y, q.seri]);
+    const jarak = (x, y, w, h, px, py) => Math.hypot(Math.max(x - px, 0, px - x - w), Math.max(y - py, 0, py - y - h));
+    const luar = q => q.titik && q.prio >= 10 ? [10, q.arah === 'bawah' ? -q.y : q.y] : [q.prio, 0];   // ekstrem paling luar ditempatkan dulu
+    lab.sort((a, b) => luar(a)[0] - luar(b)[0] || (a.arah === b.arah ? luar(a)[1] - luar(b)[1] : a.prio - b.prio)).forEach(L => {
       const w = L.w, h = L.h, d = L.jarak, c = [];
       const atas = L.arah !== 'bawah', y0 = atas ? L.y - d - h : L.y + d, tanda = atas ? -1 : 1;
       if (L.arah === 'kanan') [0, -1, 1, -1.6, 1.6, -2.3, 2.3, -3, 3].forEach(k => c.push([L.x + d + 1, L.y - h / 2 + k * h * 0.62]));
       if (L.arah === 'samping') [[L.x + d + 1, L.y - h / 2], [L.x - d - 1 - w, L.y - h / 2]].forEach(q => c.push(q));
       for (let t = 0; t < 7; t++) [0, -0.35, 0.35, -0.55, 0.55, -0.9, 0.9, -1.4, 1.4].forEach(g => c.push([L.x - w / 2 + g * w, y0 + tanda * t * 6]));
+      if (L.titik) [[L.x + d + 1, L.y - h / 2], [L.x - d - 1 - w, L.y - h / 2]].forEach(q => c.push(q));
       for (let t = 0; t < 4; t++) c.push([L.x - w / 2, atas ? L.y + d + t * 6 : L.y - d - h - t * 6]);
       let baik = null;
       c.forEach(([x, y], n) => {
@@ -77,6 +80,11 @@
         jadi.forEach(q => { if (x < q.bx + q.w + 3 && x + w + 3 > q.bx && y < q.by + q.h + 1 && y + h + 1 > q.by) s += 900; });
         garis.forEach(p => { for (let i = 0; i < p.length; i++) if (p[i][0] > x - 2 && p[i][0] < x + w + 2 && p[i][1] > y - 1 && p[i][1] < y + h + 1) s += 9; });
         kotak.forEach(b => { if (x < b.x + b.w && x + w > b.x && y < b.y + b.h && y + h > b.y) s += 70; });
+        if (L.titik) {                             // label harus paling dekat ke titiknya sendiri, bukan ke titik seri lain
+          const mil = jarak(x, y, w, h, L.x, L.y);
+          s += mil * 0.5;
+          titik.forEach(q => { if (q[2] !== L.seri && jarak(x, y, w, h, q[0], q[1]) < mil + 2) s += 90; });
+        }
         if (!baik || s < baik.s) baik = { s, x, y };
       });
       Object.assign(L, { bx: baik.x, by: baik.y, skor: baik.s });
@@ -121,13 +129,13 @@
     const tumpuk = sp.jenis === 'tumpuk', units = [...new Set(seri.map(s => s.satuan))];
     const adaBatang = s => s.jenis === 'batang' || s.jenis === 'tumpuk';
     // Batang berkelompok yang terlalu rapat dipecah satu panel per seri supaya label angkanya terbaca.
-    const rinci = !tumpuk && units.length === 1 && seri.length > 1 && seri.length <= 3 && n > 8 && seri.every(adaBatang);
+    const rinci = !tumpuk && f && units.length === 1 && seri.length > 1 && seri.length <= 3 && n > 8 && seri.every(adaBatang);
     // Satuan berbeda tidak pernah memakai dua sumbu di satu bidang: dipecah menjadi panel bertumpuk, sumbu waktu sama.
     const panel = rinci ? seri.map(s => ({ u: s.satuan, s: [s] })) : units.map(u => ({ u, s: seri.filter(s => s.satuan === u) })).sort((a, b) => a.s.some(adaBatang) - b.s.some(adaBatang));
     let y = 0, o = '';
     const lg = legenda(seri.length > 1 ? seri.map(s => ({ nama: s.nama + (units.length > 1 && s.satuan && !s.nama.includes('(') ? ` (${s.satuan})` : ''), warna: s.warna, bentuk: adaBatang(s) ? 'kotak' : 'garis' })) : [], W, 0, 9);
     o += lg.o; y = lg.tinggi + 5;
-    const bawah = 16, celah = 12, tot = H - y - bawah - celah * (panel.length - 1);
+    const bawah = f ? 16 : 27, celah = 12, tot = H - y - bawah - celah * (panel.length - 1);
     const bobot = p => p.s.some(adaBatang) ? 0.58 : 0.42, jb = panel.reduce((a, p) => a + bobot(p), 0);
     panel.forEach(p => { p.h = tot * bobot(p) / jb; });
     let kiri = 0, kanan = 12;
@@ -155,10 +163,10 @@
     panel.forEach(p => {
       const py = v => p.y0 + p.h - (v - p.sk.lo) / (p.sk.hi - p.sk.lo) * p.h;
       p.py = py;
-      p.sk.tik.forEach(t => { const yy = py(t); o += `<path d="M${x0} ${yy.toFixed(1)}H${x1.toFixed(1)}" stroke="${Math.abs(t) < 1e-9 && p.nol ? T.sumbu : T.kisi}" stroke-width="${Math.abs(t) < 1e-9 && p.nol ? 0.9 : 0.7}"/>` + teks(x0 - 6, yy + 3, angka(t, p.desTik, bhs), { a: 'end' }); });
+      p.sk.tik.forEach(t => { const yy = py(t); if (sp.kisi !== false || (Math.abs(t) < 1e-9 && p.nol)) o += `<path d="M${x0} ${yy.toFixed(1)}H${x1.toFixed(1)}" stroke="${Math.abs(t) < 1e-9 && p.nol ? T.sumbu : T.kisi}" stroke-width="${Math.abs(t) < 1e-9 && p.nol ? 0.9 : 0.7}"/>`; o += teks(x0 - 6, yy + 3, angka(t, p.desTik, bhs), { a: 'end' }); });
       const kotak = [], garis = [], lab = [];
       const bt = p.s.filter(adaBatang), sisa = p.s.filter(s => !adaBatang(s));
-      const tambahLab = (s, nilai, arahB, prio) => titikPenting(nilai).forEach(t => {
+      const tambahLab = (s, nilai, arahB, prio) => (f ? titikPenting(nilai) : nilai.map((v, i) => ({ i, j: ['nilai'] })).filter(t => nilai[t.i] != null)).forEach(t => {
         const v = nilai[t.i], v1 = angka(v, s.des ?? p.des, bhs), baru = t.j[0] === 'terbaru', pakaiP = !arahB;
         const L = { x: arahB ? arahB.x(t.i) : px(t.i), y: arahB ? arahB.y(v) : py(v), t: v1, t2: pakaiP ? periode(sp.x[t.i], f, bhs) : '', b: baru, warna: s.warna, jenis: t.j, i: t.i, seri: s.nama, titik: !arahB,
           prio: (baru ? 0 : 10) + prio, jarak: arahB ? 2.5 : 5, arah: arahB ? (v < 0 ? 'bawah' : 'atas') : baru ? 'kanan' : t.j.includes('tertinggi') ? 'atas' : 'bawah' };
@@ -223,6 +231,10 @@
       const lk = pil.find(l => bw * l >= lt) || pil[pil.length - 1], per = k => f === 'M' ? k.slice(0, 4) * 12 + (k.slice(5) - 1) : f === 'K' ? k.slice(0, 4) * 4 + (k.slice(-1) - 1) : +k;
       sp.x.forEach((k, i) => { if (per(k) % lk === 0) tik.push([px(i), periode(k, f, bhs)]); });
       if (!tik.length) tik.push([px(0), periode(sp.x[0], f, bhs)]);
+    }
+    if (!f) {                                      // kategori: nama dipecah paling banyak dua baris
+      sp.x.forEach((k, i) => { const br = ['']; String(k).split(' ').forEach(z => { const c = br[br.length - 1]; if (c && lebar(c + ' ' + z, 9) > bw - 6 && br.length < 2) br.push(z); else br[br.length - 1] = c ? c + ' ' + z : z; }); br.forEach((z, q) => { o += teks(px(i), yb + 13 + q * 11, potong(z, bw - 4, 9), { a: 'middle' }); }); });
+      tik.length = 0;
     }
     let ujung = -99;
     tik.forEach(([x, t]) => { const w = lebar(t, 9), c = Math.max(w / 2, Math.min(W - w / 2, x)); if (c - w / 2 < ujung + 4) return; ujung = c + w / 2; o += `<path d="M${x.toFixed(1)} ${yb.toFixed(1)}v3" stroke="${T.sumbu}" stroke-width="0.8"/>` + teks(c, yb + 13, t, { a: 'middle' }); });

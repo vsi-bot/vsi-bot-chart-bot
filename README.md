@@ -47,5 +47,6 @@ Grafik yang datanya tidak layak ditahan beserta alasannya; grafik lain tetap dib
 Workflow **Buat Grafik** (19:47 WIB hari kerja, atau manual) mengambil data yang disebut resep dari Google Drive, lalu
 menyimpan PDF, HTML, dan fakta angka ke folder Drive **Grafik Riset**. Pemasangan: `docs/pasang.md`.
 
-## Belum ada
-Sambungan ke idx-financial-bot.
+## Dipakai idx-financial-bot
+Laporan `/pdf` memakai salinan `grafik/mesin.js` di `assets/grafik/mesin.js` repo itu. Bila mesin ini diubah, salin ulang
+filenya dan jalankan `python tests/test_grafik.py` di sana.
