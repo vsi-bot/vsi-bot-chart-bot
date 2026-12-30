@@ -1,0 +1,102 @@
+# Contoh resep. Satu entri = satu grafik. `jenis` boleh dikosongkan: bot memilih sendiri.
+judul: Contoh Grafik Riset
+bahasa: id
+bagian:
+  - judul: Tinjauan Makro Ekonomi
+    grafik:
+      - judul: BI-Rate dan Inflasi Indonesia
+        seri:
+          - {sumber: makro, kode: "ID|Interest Rate Decision", nama: BI-Rate, olah: [isi_maju], label_sumber: "Bank Indonesia, BPS (via TradingView)"}
+          - {sumber: makro, kode: "ID|Inflation Rate YoY", nama: Inflasi YoY, label_sumber: "Bank Indonesia, BPS (via TradingView)"}
+      - judul: Kurs Rupiah (JISDOR)
+        seri:
+          - {sumber: file, file: jisdor.csv, kolom: kurs, nama: USD/IDR, satuan: Rp per USD, desimal: 0, label_sumber: Bank Indonesia}
+      - judul: Pertumbuhan PDB dan Konsumsi Rumah Tangga
+        seri:
+          - {sumber: makro, kode: "ID|GDP Growth Rate YoY", nama: PDB YoY, desimal: 2, label_sumber: BPS}
+          - {sumber: industri, kode: "Konsumsi RT (PDB)", nama: Konsumsi rumah tangga YoY, desimal: 2}
+      - judul: Neraca Perdagangan Indonesia
+        seri:
+          - {sumber: makro, kode: "ID|Balance of Trade", nama: Neraca perdagangan, desimal: 2, label_sumber: BPS (via TradingView)}
+  - judul: Tinjauan Industri Batu Bara
+    grafik:
+      - judul: Harga Batu Bara Newcastle
+        seri:
+          - {sumber: industri, kode: Batu bara Newcastle, nama: Newcastle}
+      - judul: Volume Ekspor Batu Bara Indonesia
+        seri:
+          - {sumber: industri, kode: Ekspor batu bara, nama: Volume ekspor, olah: [{skala: {bagi: 1000, satuan: juta ton}}]}
+      - judul: Perubahan Harga Komoditas Sepanjang 2026
+        bentuk: kategori
+        nama_ukuran: Perubahan sejak akhir 2025
+        subjudul: "% sejak akhir 2025"
+        ukuran: {perubahan_sejak: 2025-12-31}
+        seri:
+          - {sumber: industri, kode: Batu bara Newcastle, nama: Batu bara Newcastle}
+          - {sumber: industri, kode: Batu bara kokas, nama: Batu bara kokas}
+          - {sumber: industri, kode: Minyak Brent, nama: Minyak Brent}
+          - {sumber: industri, kode: LNG JKM, nama: LNG JKM}
+          - {sumber: industri, kode: Emas, nama: Emas}
+          - {sumber: industri, kode: Nikel LME, nama: Nikel LME}
+          - {sumber: industri, kode: Tembaga LME, nama: Tembaga LME}
+          - {sumber: industri, kode: CPO, nama: CPO}
+      - judul: PMI Manufaktur Tiongkok
+        seri:
+          - {sumber: makro, kode: "CN|NBS Manufacturing PMI", nama: PMI Manufaktur NBS, satuan: indeks, desimal: 1, label_sumber: NBS (via TradingView)}
+        acuan: [{nama: Batas ekspansi, nilai: 50}]
+  - judul: Analisis Keuangan
+    grafik:
+      - judul: "ITMG: Pendapatan dan Laba Bersih"
+        seri:
+          - {sumber: emiten, ticker: ITMG, akun: revenue, nama: Pendapatan, olah: [{skala: {bagi: 1000000, satuan: USD juta}}]}
+          - {sumber: emiten, ticker: ITMG, akun: net_profit, nama: Laba bersih, olah: [{skala: {bagi: 1000000, satuan: USD juta}}]}
+      - judul: "ITMG: Pendapatan dan Marjin Laba Kotor"
+        seri:
+          - {sumber: emiten, ticker: ITMG, akun: revenue, nama: Pendapatan, olah: [{skala: {bagi: 1000000, satuan: USD juta}}]}
+          - sumber: rasio
+            nama: Marjin laba kotor
+            pembilang: {sumber: emiten, ticker: ITMG, akun: gross_profit}
+            penyebut: {sumber: emiten, ticker: ITMG, akun: revenue}
+            desimal: 1
+      - judul: "BBCA: Pendapatan Bunga Bersih dan Laba Bersih"
+        seri:
+          - {sumber: emiten, ticker: BBCA, akun: nii, nama: Pendapatan bunga bersih, olah: [{skala: {bagi: 1000000000000, satuan: Rp triliun}}], desimal: 1}
+          - {sumber: emiten, ticker: BBCA, akun: net_profit, nama: Laba bersih, olah: [{skala: {bagi: 1000000000000, satuan: Rp triliun}}], desimal: 1}
+      - judul: "ITMG: Pendapatan vs Harga Newcastle"
+        bentuk: sebar
+        seri:
+          - {sumber: industri, kode: Batu bara Newcastle, nama: Rata-rata Newcastle, olah: [{gabung: {ke: K, cara: rata}}]}
+          - {sumber: emiten, ticker: ITMG, akun: revenue, nama: Pendapatan, olah: [{skala: {bagi: 1000000, satuan: USD juta}}]}
+  - judul: Jenis Grafik Lain
+    grafik:
+      - judul: "ITMG: Porsi Pendapatan 9M26"
+        bentuk: kategori
+        porsi: true
+        nama_ukuran: Pendapatan 9M26
+        ukuran: {jumlah: [2026-Q1, 2026-Q2, 2026-Q3]}
+        seri:
+          - {sumber: emiten, ticker: ITMG, akun: "rev_geo::ekspor", nama: Ekspor, olah: [{skala: {bagi: 1000000, satuan: USD juta}}]}
+          - {sumber: emiten, ticker: ITMG, akun: "rev_geo::domestik", nama: Domestik, olah: [{skala: {bagi: 1000000, satuan: USD juta}}]}
+      - judul: "ITMG: Dari Pendapatan ke Laba Bersih 9M26"
+        bentuk: waterfall
+        nama_ukuran: 9M26
+        desimal: 0
+        ukuran: {jumlah: [2026-Q1, 2026-Q2, 2026-Q3]}
+        seri:
+          - {sumber: emiten, ticker: ITMG, akun: revenue, nama: Pendapatan, olah: [{skala: {bagi: 1000000, satuan: USD juta}}]}
+          - {sumber: emiten, ticker: ITMG, akun: cogs, nama: Beban pokok, olah: [{skala: {bagi: -1000000, satuan: USD juta}}]}
+          - {sumber: emiten, ticker: ITMG, akun: selling_exp, nama: Beban penjualan, olah: [{skala: {bagi: -1000000, satuan: USD juta}}]}
+          - {sumber: emiten, ticker: ITMG, akun: ga_exp, nama: Beban umum, olah: [{skala: {bagi: -1000000, satuan: USD juta}}]}
+          - {sumber: emiten, ticker: ITMG, akun: non_operating, nama: Lain-lain bersih, olah: [{skala: {bagi: 1000000, satuan: USD juta}}]}
+          - {sumber: emiten, ticker: ITMG, akun: tax, nama: Pajak, olah: [{skala: {bagi: -1000000, satuan: USD juta}}]}
+          - {sumber: emiten, ticker: ITMG, akun: np_nci, nama: Porsi NCI, olah: [{skala: {bagi: -1000000, satuan: USD juta}}]}
+          - {sumber: emiten, ticker: ITMG, akun: net_profit, nama: Laba bersih, olah: [{skala: {bagi: 1000000, satuan: USD juta}}]}
+      - judul: Penjualan Sepeda Motor
+        jenis: tumpuk
+        seri:
+          - {sumber: industri, kode: Penjualan sepeda motor, kolom: domestik, nama: Domestik, olah: [{skala: {bagi: 1000, satuan: ribu unit}}]}
+          - {sumber: industri, kode: Penjualan sepeda motor, kolom: CBU, nama: Ekspor CBU, olah: [{skala: {bagi: 1000, satuan: ribu unit}}]}
+      - judul: Cadangan Devisa Indonesia
+        jenis: area
+        seri:
+          - {sumber: makro, kode: "ID|Foreign Exchange Reserves", nama: Cadangan devisa, desimal: 1, label_sumber: Bank Indonesia (via TradingView)}
