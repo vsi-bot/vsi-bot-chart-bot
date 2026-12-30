@@ -43,5 +43,9 @@ Grafik yang datanya tidak layak ditahan beserta alasannya; grafik lain tetap dib
 `grafik/data.py` pembaca data · `periode.py` · `olah.py` · `periksa.py` · `pilih.py` pemilih jenis · `resep.py` · `mesin.js` penggambar ·
 `ui.js` interaksi · `keluar.py` PDF/HTML/SVG/PNG · `tes/`
 
+## Data otomatis
+Workflow **Buat Grafik** (19:47 WIB hari kerja, atau manual) mengambil data yang disebut resep dari Google Drive, lalu
+menyimpan PDF, HTML, dan fakta angka ke folder Drive **Grafik Riset**. Pemasangan: `docs/pasang.md`.
+
 ## Belum ada
-Pengambilan data otomatis dari Drive dan sambungan ke idx-financial-bot.
+Sambungan ke idx-financial-bot.

@@ -127,18 +127,28 @@ def industri(tab: str, kolom: str = "", path=None) -> Seri:
     if tab not in buku:
         raise KeyError(f"tab '{tab}' tidak ada di Database Industri")
     kepala, *baris = buku[tab]
-    calon = [i for i, h in enumerate(kepala) if i and h and h not in ("Sumber", "Diperbarui") and kolom.lower() in h.lower()]
+    calon = [i for i, h in enumerate(kepala) if i and h and h not in ("Sumber", "Diperbarui", "Link") and kolom.lower() in h.lower()]
     if not calon:
         raise KeyError(f"kolom '{kolom}' tidak ada di tab '{tab}'")
     i, isrc = calon[0], kepala.index("Sumber")
-    data, freq, src = {}, None, ""
+    data, freq, src, paruh = {}, None, "", {}
     for r in baris:
         p, v = P.baca(r[0]), angka(r[i])
-        if p and v is not None:
+        m = re.fullmatch(r"(\d{4}-\d\d) P[12]", str(r[0] or ""))
+        if m and v is not None:                              # HBA/HMA: dua periode per bulan
+            paruh.setdefault(m[1], []).append(v)
+            src = r[isrc] or src
+        elif p and v is not None:
             freq, data[p[1]], src = p[0], v, r[isrc] or src
+    if paruh:
+        freq = "M"
+        data.update({k: sum(v) / len(v) for k, v in paruh.items()})
     asal = {"tv": "TradingView", "yahoo": "Yahoo Finance", "westmetall": "LME (Westmetall)"}.get(src.split(" ")[0], src)
     asal = {"BPS WebAPI": "BPS"}.get(asal, "Kementerian ESDM" if asal.startswith("Kepmen ESDM") else asal)
-    return Seri(re.sub(r"\s*\([^()]*\)\s*$", "", kepala[i]), freq, data, _satuan(kepala[i]), asal)
+    s = Seri(re.sub(r"\s*\([^()]*\)\s*$", "", kepala[i]), freq, data, _satuan(kepala[i]), asal)
+    if paruh:
+        s.catatan.append("Bulan dengan dua periode penetapan memakai rata-ratanya")
+    return s
 
 
 def makro(kode: str, path=None) -> Seri:

@@ -129,3 +129,14 @@ def test_ujung_ke_ujung(tmp_path):
                     for jenis, harap in (("tertinggi", max(v)), ("terendah", min(v)), ("terbaru", v[-1])):
                         L = next(L for L in q["label"] if L["seri"] == s["nama"] and jenis in L["jenis"])
                         assert float(L["teks"].replace(",", ".")) == pytest.approx(harap)
+
+
+def test_hba_dua_periode_per_bulan(tmp_path):
+    wb = openpyxl.Workbook()
+    w = wb.active
+    w.title = "HBA & HMA"
+    for r in [["Periode", "HBA (USD/ton)", "Sumber", "Link"], ["2024-12", 120, "Kepmen ESDM 1 (OCR)", "x"], ["2025-01 P1", 100, "Kepmen ESDM 2 (OCR)", "x"], ["2025-01 P2", 110, "Kepmen ESDM 3 (OCR)", "x"]]:
+        w.append(r)
+    wb.save(tmp_path / "i.xlsx")
+    s = D.industri("HBA & HMA", path=tmp_path / "i.xlsx")
+    assert s.freq == "M" and s.data == {"2024-12": 120, "2025-01": 105} and s.sumber == "Kementerian ESDM"

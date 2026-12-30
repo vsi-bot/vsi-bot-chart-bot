@@ -1,6 +1,7 @@
 """chart-bot.
 
   python bot.py resep resep/contoh.yaml            # resep -> PDF + HTML interaktif + SVG/PNG
+  python bot.py resep resep/contoh.yaml --drive    # ambil data dari Drive, simpan hasil ke folder "Grafik Riset"
   python bot.py cepat data.xlsx [--jenis garis]    # file mentah -> grafik, tanpa resep
 """
 import argparse
@@ -9,7 +10,7 @@ import json
 import sys
 from pathlib import Path
 
-from grafik import keluar, resep
+from grafik import ambil, data, keluar, resep
 
 
 def tanggal(bhs):
@@ -23,6 +24,7 @@ def main(argv=None):
     s = a.add_subparsers(dest="mode", required=True)
     r = s.add_parser("resep")
     r.add_argument("file")
+    r.add_argument("--drive", action="store_true", help="ambil data dari Google Drive dan simpan hasilnya ke sana")
     c = s.add_parser("cepat")
     c.add_argument("file")
     c.add_argument("--sheet")
@@ -34,6 +36,12 @@ def main(argv=None):
         x.add_argument("--tanpa-gambar", action="store_true", help="lewati SVG/PNG per grafik")
     o = a.parse_args(argv)
     if o.mode == "resep":
+        if o.drive:
+            if not ambil.siap():
+                sys.exit("Secret GRAFIK_URL / GRAFIK_TOKEN belum diisi (lihat docs/pasang.md)")
+            gagal = ambil.unduh(resep.buka(o.file), data.FOLDER)
+            for g in gagal:
+                print(f"  GAGAL AMBIL {g}")
         isi = resep.semua(o.file)
     else:
         try:
@@ -41,6 +49,8 @@ def main(argv=None):
         except (resep.Ditahan, ValueError, KeyError) as e:
             sys.exit(f"Grafik tidak dibuat: {e}")
         isi = {"judul": o.judul or Path(o.file).stem.replace("_", " "), "bahasa": "id", "bagian": [{"judul": "Grafik", "grafik": g}], "ditahan": []}
+    if o.mode == "resep" and o.drive and not any(b["grafik"] for b in isi["bagian"]):
+        sys.exit("Tidak ada grafik yang bisa dibuat; hasil lama di Drive tidak diubah")
     ids = [g["id"] for b in isi["bagian"] for g in b["grafik"]]
     if len(ids) != len(set(ids)):
         sys.exit("Ada judul/id grafik yang kembar di resep")
@@ -54,6 +64,10 @@ def main(argv=None):
     # Fakta angka per grafik: bahan narasi (Claude Duet) dan pengecek angka.
     (out / f"{nama}_fakta.json").write_text(json.dumps([{"id": g["id"], "judul": g["judul"], "bagian": b["judul"], "fakta": g["fakta"], "sumber": g["sumber"], "temuan": g["temuan"]}
                                                        for b in isi["bagian"] for g in b["grafik"]], ensure_ascii=False, indent=1), encoding="utf-8")
+    if o.mode == "resep" and o.drive:
+        for f in (f"{nama}.pdf", f"{nama}.html", f"{nama}_fakta.json"):
+            ambil.simpan(out / f)
+        print("Hasil tersimpan di Drive, folder Grafik Riset")
     print(f"{len(ids)} grafik dibuat, {len(isi['ditahan'])} ditahan")
     for d in isi["ditahan"]:
         print(f"  DITAHAN {d['grafik']}: {d['alasan']}")
@@ -64,6 +78,8 @@ def main(argv=None):
     for q in lap:
         if q["dibuang"] or q["meluap"]:
             print(f"  TATA LETAK {q['judul']}: {q['dibuang']} label tidak muat{', teks meluap' if q['meluap'] else ''}")
+    if o.mode == "resep" and o.drive and gagal:
+        sys.exit(1)                                        # hasil tetap tersimpan, tetapi run ditandai gagal agar terlihat
     return isi, lap
 
 

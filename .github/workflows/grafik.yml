@@ -1,0 +1,39 @@
+name: Buat Grafik
+on:
+  schedule:
+    - cron: "47 12 * * 1-5"   # 19:47 WIB hari kerja, setelah Database Industri diperbarui 18:17
+  workflow_dispatch:
+    inputs:
+      resep:
+        description: "File resep"
+        default: "resep/contoh.yaml"
+concurrency:
+  group: buat-grafik
+permissions:
+  contents: read
+jobs:
+  grafik:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GRAFIK_URL: ${{ secrets.GRAFIK_URL }}
+      GRAFIK_TOKEN: ${{ secrets.GRAFIK_TOKEN }}
+      RESEP: ${{ inputs.resep || 'resep/contoh.yaml' }}
+    steps:
+      - name: Cek secret
+        id: cek
+        run: |
+          if [ -n "$GRAFIK_URL" ] && [ -n "$GRAFIK_TOKEN" ]; then echo "siap=ya" >> "$GITHUB_OUTPUT"
+          else echo "::warning::Secret GRAFIK_URL / GRAFIK_TOKEN belum diisi. Lihat docs/pasang.md"; fi
+      - uses: actions/checkout@v4
+        if: steps.cek.outputs.siap == 'ya'
+      - uses: actions/setup-python@v5
+        if: steps.cek.outputs.siap == 'ya'
+        with: {python-version: "3.12", cache: pip}
+      - name: Pasang alat
+        if: steps.cek.outputs.siap == 'ya'
+        run: pip install -q -r requirements.txt && python -m playwright install --with-deps chromium
+      # Hasil TIDAK diunggah sebagai artifact: repo publik, artifact bisa diunduh orang lain. Hasil masuk ke Drive.
+      - name: Ambil data, buat grafik, simpan ke Drive
+        if: steps.cek.outputs.siap == 'ya'
+        run: python bot.py resep "$RESEP" --drive --tanpa-gambar
